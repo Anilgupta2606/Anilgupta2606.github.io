@@ -9,6 +9,22 @@
 const planState = {city: '', busy: false, ctl: null, web: true, countries: {}};
 const planKey = (tripId, city) => tripId + '|' + String(city || '').toLowerCase();
 const LOCAL_WEATHER = {};
+const requestDrafts = new Map();
+let updatingPlan = false;
+
+// Keep the scheduler's HH:MM values and format only at the UI boundary.
+function planClock(text){
+  return String(text ?? '').replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]m\b)/gi,
+    (_, h, m)=> (+h % 12 || 12) + ':' + m + (+h < 12 ? ' AM' : ' PM'));
+}
+function clockInput(id, value, required){
+  return `<input id="${id}" value="${esc(planClock(value))}" placeholder="3:30 PM" title="Enter a time such as 3:30 PM" pattern="(0?[1-9]|1[0-2]):[0-5][0-9] *[AaPp][Mm]" ${required ? 'required' : ''}>`;
+}
+function clockValue(value){
+  if(!value) return '';
+  const [, hour, minute, period] = /^(\d{1,2}):(\d{2}) *([ap])m$/i.exec(value);
+  return Rules.toTime((+hour % 12 + (period.toUpperCase() === 'P' ? 12 : 0)) * 60 + +minute);
+}
 
 /* Everything the planner needs to know about this city stay. */
 function planContext(trip, city, plan){
@@ -53,8 +69,8 @@ VIEWS.plan = function(main, cur){
     </div>
     <p class="ctx-intro small muted">The plan is built around these, from your tickets and booking:</p>
     <div class="ctx">
-      ${ctx.arrival ? `<span class="chip"><b>Arrive</b> 🛬 ${esc(ctx.arrival.flight)} lands ${esc(fmtDate(ctx.arrival.date))} ${esc(ctx.arrival.arr || '')}</span>` : '<span class="chip soft"><b>Arrive</b> no arrival flight found</span>'}
-      ${ctx.departure ? `<span class="chip"><b>Leave</b> 🛫 ${esc(ctx.departure.flight)} departs ${esc(fmtDate(ctx.departure.date))} ${esc(ctx.departure.dep || '')}${ctx.departure.international ? ' · international' : ''}</span>` : '<span class="chip soft"><b>Leave</b> no departure flight found</span>'}
+      ${ctx.arrival ? `<span class="chip"><b>Arrive</b> 🛬 ${esc(ctx.arrival.flight)} lands ${esc(fmtDate(ctx.arrival.date))} ${esc(planClock(ctx.arrival.arr))}</span>` : '<span class="chip soft"><b>Arrive</b> no arrival flight found</span>'}
+      ${ctx.departure ? `<span class="chip"><b>Leave</b> 🛫 ${esc(ctx.departure.flight)} departs ${esc(fmtDate(ctx.departure.date))} ${esc(planClock(ctx.departure.dep))}${ctx.departure.international ? ' · international' : ''}</span>` : '<span class="chip soft"><b>Leave</b> no departure flight found</span>'}
       ${ctx.hotel.name || ctx.hotel.address ? `<span class="chip" title="Each day starts and ends here; nearby places are found around it"><b>Hotel</b> 🏨 ${esc(ctx.hotel.name || '')}${ctx.hotel.address ? `${ctx.hotel.name ? ' — ' : ''}<span class="muted">${esc(ctx.hotel.address.slice(0, 60))}</span> <a href="${mapsLink([ctx.hotel.name, ctx.hotel.address].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Map</a>` : ''}</span>` : '<span class="chip soft"><b>Hotel</b> none yet — add the booking or type it in “Staying at”</span>'}
     </div>
     <div class="weather-strip" id="p-weather"></div>
@@ -78,21 +94,21 @@ VIEWS.plan = function(main, cur){
     <div class="row"><b>${nErr ? nErr + ' rule break' + (nErr === 1 ? '' : 's') : nWarn ? 'Follows the must-rules' : 'Follows every rule'}</b>
       <span class="muted small">${nWarn ? nWarn + ' warning' + (nWarn === 1 ? '' : 's') + ' · ' : ''}${problems.filter(p=>p.level === 'info').length} note(s)</span><span class="grow"></span>
       ${nErr || nWarn ? `<button class="btn soft small" id="p-fix" title="The app moves the times itself (no AI, instant); ${Cloud.aiAvailable() ? 'the AI is asked only about what is left' : 'the rest is up to you'}">${icon('check')} Fix these</button>` : ''}</div>
-    ${problems.length ? `<ul class="problems">${problems.map(p=>`<li class="${p.level}" ${p.day !== null ? `data-goto="${p.day}"` : ''}><span class="lvl">${p.level === 'error' ? 'Must fix' : p.level === 'warn' ? 'Warning' : 'Note'}</span> ${esc(p.text)}</li>`).join('')}</ul>` : ''}
-    ${(plan.fixes || []).length ? `<details class="fixes"><summary class="small">What the app changed to follow the rules (${plan.fixes.length})</summary><ul class="history small">${plan.fixes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+    ${problems.length ? `<ul class="problems">${problems.map(p=>`<li class="${p.level}" ${p.day !== null ? `data-goto="${p.day}"` : ''}><span class="lvl">${p.level === 'error' ? 'Must fix' : p.level === 'warn' ? 'Warning' : 'Note'}</span> ${esc(planClock(p.text))}</li>`).join('')}</ul>` : ''}
+    ${(plan.fixes || []).length ? `<details class="fixes"><summary class="small">What the app changed to follow the rules (${plan.fixes.length})</summary><ul class="history small">${plan.fixes.map(t=>`<li>${esc(planClock(t))}</li>`).join('')}</ul></details>` : ''}
   </section>
   <section class="days" id="days">${plan.days.map((d, di)=>dayCard(d, di, problems, ctx)).join('')}</section>
   <section class="card issues">
     <h2>${icon('spark')} Not happy with it? Say what to change</h2>
     <p class="muted small">${BRAIN ? 'Trip Vault’s planner makes the change in seconds; ' + (Cloud.aiAvailable() ? 'what it cannot do (a place it cannot fit or find, a request it does not understand) goes to the AI, and a plan the AI made is changed by the AI. ' : 'add a free AI key in Setup for what it cannot do. ') : ''}For example: “Day 2 is too packed”, “I have a meeting on the 14th at 3 pm”, “add a beach day”, “we are vegetarian”, “no temples, more food places”. Items you lock ${icon('lock')} are kept as they are.</p>
-    <textarea id="p-issue" rows="3" placeholder="What should change?"></textarea>
+    <textarea id="p-issue" rows="3" placeholder="What should change?">${esc(requestDrafts.get(key) || '')}</textarea>
     <div class="row"><button class="btn primary" id="p-send" ${Cloud.aiAvailable() || BRAIN ? '' : 'disabled'}>Update the plan</button><span class="muted small">${plan.by ? 'Last planned by ' + esc(plan.by) : ''}</span></div>
     ${(plan.used || []).length ? `<p class="muted small">Planned with: ${esc(plan.used.join(' · '))}.</p>` : ''}
     ${(plan.sources || []).length ? `<details><summary class="small">Sources the AI used (${plan.sources.length})</summary><ul class="history small">${plan.sources.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a></li>`).join('')}</ul></details>` : ''}
     ${(plan.history || []).length ? `<details><summary class="small">What was asked before, and what it changed (${plan.history.length})</summary><ul class="history small">${plan.history.slice().reverse().map(h=>`<li><span class="muted">${esc(ago(h.at))}</span> ${esc(h.text)}${h.by ? ` <span class="muted">· ${esc(h.by)}</span>` : ''}
-      ${h.why ? `<div class="hist-why">${esc(h.why)}</div>` : ''}
+      ${h.why ? `<div class="hist-why">${esc(planClock(h.why))}</div>` : ''}
       ${(ex=>ex ? (ex.length ? changeTree(ex) : '<div class="muted">Nothing in the plan changed.</div>') : '')(entryChanges(plan, h)) ||
-        (h.changes ? (h.changes.length ? `<ul class="changes">${h.changes.map(c=>`<li class="${/^Added/.test(c) ? 'add' : /^Removed/.test(c) ? 'del' : 'mv'}">${esc(c)}</li>`).join('')}${h.more ? `<li class="muted">… and ${h.more} more</li>` : ''}</ul>` : '<div class="muted">Nothing in the plan changed.</div>') : '')}</li>`).join('')}</ul></details>` : ''}
+        (h.changes ? (h.changes.length ? `<ul class="changes">${h.changes.map(c=>`<li class="${/^Added/.test(c) ? 'add' : /^Removed/.test(c) ? 'del' : 'mv'}">${esc(planClock(c))}</li>`).join('')}${h.more ? `<li class="muted">… and ${h.more} more</li>` : ''}</ul>` : '<div class="muted">Nothing in the plan changed.</div>') : '')}</li>`).join('')}</ul></details>` : ''}
   </section>` : `<section class="card"><p class="muted">No plan for ${esc(planState.city || 'this city')} yet. <b>Plan with AI</b> builds every day around your flights and hotel, following the rules; <b>Lay out the days</b> puts in only the fixed parts (flights, transfers, check-in/out, meals) for you to fill.</p></section>`}`;
 
   // setup
@@ -116,7 +132,9 @@ VIEWS.plan = function(main, cur){
     const sk = Rules.skeleton({city: c.city, start: c.start, end: c.end, hotel: c.hotel, arrival: c.arrival, departure: c.departure}, c.rules);
     storePlan(cur, c, sk.days, 'Built-in layout', 'Laid out the fixed parts');
   };
-  $('p-ai').onclick = ()=>{ const c = readSetup(ctx); if(c) aiPlan(cur, c, '', $('p-ai')); };
+  $('p-ai').onclick = ()=>{ const c = readSetup(ctx); if(!c) return;
+    if(plan && $('p-issue').value.trim()) return submitChange(true);
+    return aiPlan(cur, c, '', $('p-ai')); };
   if($('p-brain')) $('p-brain').onclick = ()=>{ const c = readSetup(ctx); if(c) brainPlan(cur, c); };
   if($('p-del')) $('p-del').onclick = async ()=>{
     if(!(await confirmBox('Delete this plan?', 'Every day of the ' + planState.city + ' plan goes, with what was asked of the AI. You can plan it again from scratch.', 'Delete'))) return;
@@ -126,7 +144,25 @@ VIEWS.plan = function(main, cur){
   if(!plan) { loadWeather(cur, ctx); return; }
   loadWeather(cur, ctx);
   if($('p-fix')) $('p-fix').onclick = ()=>{ const c = readSetup(ctx); if(c) fixPlan(cur, c); };
-  $('p-send').onclick = ()=>{ const t = $('p-issue').value.trim(); if(!t) return $('p-issue').focus(); const c = readSetup(ctx); if(c) askChange(cur, c, t); };
+  const issueBox = $('p-issue');
+  issueBox.oninput = ()=>requestDrafts.set(key, issueBox.value);
+  async function submitChange(forceAI){
+    if(updatingPlan || planState.busy) return;
+    const draft = issueBox.value;
+    if(!draft.trim()) return issueBox.focus();
+    const c = readSetup(ctx);
+    if(!c) return;
+    updatingPlan = true;
+    try{
+      const updated = forceAI ? await aiPlan(cur, c, draft.trim(), $('p-ai')) : await askChange(cur, c, draft.trim());
+      if(updated && requestDrafts.get(key) === draft){
+        requestDrafts.delete(key);
+        if(planState.trip === cur.id && planState.city === c.city && $('p-issue')) $('p-issue').value = '';
+      }
+    }catch(e){ toast('Could not update the plan: ' + e.message, 'error'); }
+    finally{ updatingPlan = false; }
+  }
+  $('p-send').onclick = ()=>submitChange(false);
   $('p-undo').onclick = ()=>{ const v = plan.versions.pop(); if(v){ plan.days = v.days; touch(plan); save(); render(); toast('Undone.'); } };
   $('p-copy').onclick = ()=>{ navigator.clipboard.writeText(planText(plan, ctx)).then(()=>toast('Copied — paste it anywhere.')); };
   main.querySelectorAll('[data-goto]').forEach(li=>li.onclick = ()=>{ const el = document.querySelector(`[data-day="${li.dataset.goto}"]`); if(el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); });
@@ -156,7 +192,7 @@ function entryChanges(plan, h){
 
 /* A history entry's changes: each new place, with what was removed or moved to fit it underneath, and why. */
 function changeTree(list){
-  const row = x => `<li class="${x.type === 'add' ? 'add' : x.type === 'del' ? 'del' : 'mv'}">${esc(x.text)}${x.because ? ` <span class="because">· ${esc(x.because)}</span>` : ''}${(x.sub || []).length ? `<ul class="changes sub">${x.sub.map(row).join('')}</ul>` : ''}</li>`;
+  const row = x => `<li class="${x.type === 'add' ? 'add' : x.type === 'del' ? 'del' : 'mv'}">${esc(planClock(x.text))}${x.because ? ` <span class="because">· ${esc(x.because)}</span>` : ''}${(x.sub || []).length ? `<ul class="changes sub">${x.sub.map(row).join('')}</ul>` : ''}</li>`;
   return `<ul class="changes">${list.map(row).join('')}</ul>`;
 }
 
@@ -305,7 +341,7 @@ async function smallPlan(trip, c, know, issue, prev, progress, signal){
 async function aiPlan(trip, c, issue, clicked){
   if(planState.busy){ planState.ctl && planState.ctl.abort(); return; }
   const key = planKey(trip.id, c.city);
-  const prev = S.plans[key];
+  const prev = c.requestedDays ? {days: c.requestedDays} : S.plans[key];
   const st = $('p-status');
   const btns = ['p-ai', 'p-send', 'p-fix'].map($).filter(Boolean);
   planState.busy = true; planState.ctl = new AbortController();
@@ -361,8 +397,9 @@ async function aiPlan(trip, c, issue, clicked){
           say('Web search unavailable — planning from the facts…');
           r = await Cloud.chat(system, turns, online, signal);
         }
-        got = fromAnswer(r.text);
-        if(!got.days) throw new Error('The AI’s answer had no plan in it — your plan is unchanged. Try again.');
+        const answer = fromAnswer(r.text);
+        if(!answer.days) throw new Error('The AI’s answer had no plan in it — your plan is unchanged. Try again.');
+        got = answer;
       }catch(e){
         if(e.code === 'cancelled' || !lineup.device) throw e;
         say('The online AIs could not answer — the AI on this device picks the places, the app does the timing…');
@@ -405,6 +442,7 @@ async function aiPlan(trip, c, issue, clicked){
       + (small && small.failed ? ' · ' + countOf(small.failed, 'day') + ' left open' : '')
       + (errs ? ' · ' + countOf(errs, 'rule break') + ' left, see the checker' : ' · follows the rules'));
     if(j.summary) toast(j.summary);
+    return true;
   }catch(e){
     if(e && e.code === 'cancelled') Busy.done('Stopped — the plan is unchanged', true);
     else if(e && e.message) Busy.done(e.message, true);
@@ -440,7 +478,7 @@ async function brainPlan(trip, c, what){
     await addAskedPlaces(c, know);
     Busy.step('Choosing the best places for each day…');
     await new Promise(r=>setTimeout(r, 30));
-    const res = TripBrain.plan(c, know, LOCAL_WEATHER[key] || c.weather || {}, prev);
+    const res = TripBrain.plan(c, know, LOCAL_WEATHER[key] || c.weather || {}, c.requestedDays ? {days: c.requestedDays} : prev);
     // nothing could be read about the city (the guide and Wikipedia did not answer): never swap your plan for empty days
     const placesIn = res.days.reduce((s, d)=>s + d.items.filter(i=>i.by === 'brain').length, 0);
     if(!placesIn){
@@ -455,6 +493,7 @@ async function brainPlan(trip, c, what){
       {sources: know && know.guide ? [{title: 'Wikivoyage: ' + know.guide.title, url: know.guide.url}] : [], used: res.used, fixes: res.fixes, asked: res.asked});
     const left = Rules.check({days: res.days}, c.rules, Object.assign({}, c, {weather: LOCAL_WEATHER[key]})).filter(p=>p.level === 'error').length;
     Busy.done((prev ? 'Re-planned' : 'Planned') + ' in seconds, without AI — ' + res.summary + (left ? ' · ' + left + ' rule break' + (left === 1 ? '' : 's') + ' left' : ' · follows every rule'));
+    return S.plans[key];
   }catch(e){ Busy.done('Could not plan: ' + e.message, true); }
   finally{ planState.busy = false; }
 }
@@ -462,14 +501,16 @@ async function brainPlan(trip, c, what){
    request changed nothing at all, the AI is asked: it can do what the planner cannot - make Global Village the evening,
    with dinner there. (A request the planner half-understood used to end as "Nothing in the plan changed".) */
 async function brainThenAI(trip, c, text){
-  const key = planKey(trip.id, c.city), before = S.plans[key];
-  const was = before && before.history ? before.history.length : 0;
-  await brainPlan(trip, c, text);
-  const p = S.plans[key];
-  if(!p || !p.history || p.history.length === was) return;           // the planner stopped (no guide): it said why
+  const p = await brainPlan(trip, c, text);
+  if(!p){
+    if(Cloud.aiAvailable()) return aiPlan(trip, c, text, $('p-send'));
+    return false;
+  }
+  // The local result now contains the requested blocks. Base any AI follow-up on that result.
+  c = Object.assign({}, c, {requestedDays: p.days});
   const h = p.history[p.history.length - 1];
   const todo = TripBrain.forAI(p.asked, (h.explained || []).length || (h.changes || []).length);
-  if(!todo.length) return;
+  if(!todo.length) return true;
   if(!Cloud.aiAvailable()){ toast('Trip Vault’s planner could not do ' + todo.join(', ') + ' — add a free AI key in Setup, or change it by hand.', 'error'); return; }
   toast('Trip Vault’s planner could not do ' + todo.join(', ') + ' — asking the AI');
   return aiPlan(trip, c, text + (todo[0] === 'the change you asked for' ? ' (Trip Vault\'s planner could not make this change — make it)'
@@ -484,52 +525,37 @@ async function askChange(trip, c, text){
   // the app's own planner, so asking "day 2 is too packed" of an AI plan threw it away for a different one. What the
   // app understood (diet, pace, a meeting, a free evening) is still kept in the rules, so the AI has to follow it.
   const byAI = plan && plan.by && !/Trip Vault planner/.test(plan.by);
-  if(byAI && Cloud.aiAvailable()){
-    if(BRAIN){
-      const r = TripBrain.apply(text, c, plan.days);
-      if(r.understood){
-        S.settings.rules = Object.assign({}, S.settings.rules || {}, r.rules);
-        c = Object.assign({}, c, {rules: Object.assign({}, r.rules, {custom: (c.rules || {}).custom})});
-        r.fixed.forEach(f=>{ const d = plan.days.find(x=>x.date === f.date); if(d) d.items.push(f.item); });
-        r.free.forEach(f=>{ (f.date ? plan.days.filter(x=>x.date === f.date) : plan.days).forEach(d=>d.items.push(TripBrain.freeBlock(f.part))); });
-        save({quiet: true});
-      }
-    }
-    return aiPlan(trip, c, text, $('p-send'));
+  if(!BRAIN) return aiPlan(trip, c, text, $('p-send'));
+  function applyRequest(r){
+    S.settings.rules = Object.assign({}, S.settings.rules || {}, r.rules);
+    const days = (plan?.days || []).map(d=>{
+      const fixed = r.fixed.filter(f=>f.date === d.date).map(f=>f.item);
+      const free = r.free.filter(f=>!f.date || f.date === d.date).map(f=>TripBrain.freeBlock(f.part));
+      return Object.assign({}, d, {items: d.items.concat(fixed, free)});
+    });
+    save({quiet: true});
+    return Object.assign({}, c, {rules: Object.assign({}, r.rules, {custom: (c.rules || {}).custom}), requestedDays: days});
   }
-  if(BRAIN){
-    const r = TripBrain.apply(text, c, plan ? plan.days : []);
-    if(r.understood){
-      const keep = S.settings.rules || {};
-      S.settings.rules = Object.assign({}, keep, r.rules);
-      c = Object.assign({}, c, {rules: Object.assign({}, r.rules, {custom: (c.rules || {}).custom})});
-      if(plan){
-        r.fixed.forEach(f=>{ const d = plan.days.find(x=>x.date === f.date); if(d) d.items.push(f.item); });
-        r.free.forEach(f=>{ (f.date ? plan.days.filter(x=>x.date === f.date) : plan.days).forEach(d=>d.items.push(TripBrain.freeBlock(f.part))); });
-      }
-      save({quiet: true});
-      toast('Understood: ' + r.said.join(' · '));
-      if($('p-issue')) $('p-issue').value = '';
+  const r = TripBrain.apply(text, c, plan ? plan.days : []);
+  if(r.understood) c = applyRequest(r);
+  if(byAI && Cloud.aiAvailable()) return aiPlan(trip, c, text, $('p-send'));
+  if(r.understood){
+    toast('Understood: ' + r.said.join(' · '));
+    return brainThenAI(trip, c, text);
+  }
+  if(!Cloud.aiAvailable()) return toast('Not understood without AI. Try: “day 2 is too packed”, “we are vegetarian”, “no temples”, “more museums”, “meeting on the 24th at 3 pm”, “keep the evening free on day 3”.', 'error');
+  // not read here: the AI only translates it into Money Brain's actions (quick), and the words are remembered
+  try{
+    Busy.start('Working out what you mean', null); Busy.step('Asking the AI to translate the request…');
+    const tr = await TripBrain.translate(text, Cloud.chat, Cloud.json);
+    Busy.stop();
+    if(tr.acts.length){
+      const r2 = TripBrain.apply(text, c, plan ? plan.days : [], tr.acts);
+      c = applyRequest(r2);
+      toast('Understood (with ' + tr.by + ', remembered for next time): ' + r2.said.join(' · '));
       return brainThenAI(trip, c, text);
     }
-    if(!Cloud.aiAvailable()) return toast('Not understood without AI. Try: “day 2 is too packed”, “we are vegetarian”, “no temples”, “more museums”, “meeting on the 24th at 3 pm”, “keep the evening free on day 3”.', 'error');
-    // not read here: the AI only translates it into Money Brain's actions (quick), and the words are remembered
-    try{
-      Busy.start('Working out what you mean', null); Busy.step('Asking the AI to translate the request…');
-      const tr = await TripBrain.translate(text, Cloud.chat, Cloud.json);
-      Busy.stop();
-      if(tr.acts.length){
-        const r2 = TripBrain.apply(text, c, plan ? plan.days : [], tr.acts);
-        S.settings.rules = Object.assign({}, S.settings.rules || {}, r2.rules);
-        c = Object.assign({}, c, {rules: Object.assign({}, r2.rules, {custom: (c.rules || {}).custom})});
-        if(plan){ r2.fixed.forEach(f=>{ const d = plan.days.find(x=>x.date === f.date); if(d) d.items.push(f.item); }); r2.free.forEach(f=>{ (f.date ? plan.days.filter(x=>x.date === f.date) : plan.days).forEach(d=>d.items.push(TripBrain.freeBlock(f.part))); }); }
-        save({quiet: true});
-        toast('Understood (with ' + tr.by + ', remembered for next time): ' + r2.said.join(' · '));
-        if($('p-issue')) $('p-issue').value = '';
-        return brainThenAI(trip, c, text);
-      }
-    }catch(e){ Busy.stop(); }
-  }
+  }catch(e){ Busy.stop(); }
   return aiPlan(trip, c, text, $('p-send'));
 }
 
@@ -544,10 +570,10 @@ function dayCard(d, di, problems, ctx){
     <header class="day-head"><div><span class="day-n">Day ${di + 1}</span> <b>${esc(fmtDate(d.date, true))}</b>${d.title ? ` · <span class="muted">${esc(d.title)}</span>` : ''}</div>
       <div class="row">${w ? `<span class="wx small">${wxIcon(w.code)} ${Math.round(w.tmax)}° · ${w.rain}%☂</span>` : ''}${routeUrl ? `<a class="btn ghost small" href="${routeUrl}" target="_blank" rel="noopener">${icon('map')} Route</a>` : ''}<button class="btn ghost small" data-add="${di}">${icon('plus')} Add</button></div></header>
     <ol class="items">${d.items.map((it, ii)=>`<li class="item k-${esc(it.kind)} ${bad.has(ii) ? 'flag' : ''} ${it.locked ? 'locked' : ''}">
-      <span class="time">${esc(it.start)}${it.end ? `<small>${esc(it.end)}</small>` : ''}</span>
+      <span class="time">${esc(planClock(it.start))}${it.end ? `<small>${esc(planClock(it.end))}</small>` : ''}</span>
       <div class="what"><b>${esc(it.title)}</b> <span class="kind">${esc(KIND_LABEL[it.kind] || it.kind)}</span>${it.outdoor ? ' <span class="kind">outdoor</span>' : ''}
         ${it.place ? `<div class="small"><a href="${mapsLink(it.place, ctx.city)}" target="_blank" rel="noopener">📍 ${esc(it.place)}</a></div>` : ''}
-        ${it.notes || it.cost ? `<div class="small muted">${esc(it.notes)}${it.cost ? ' · ' + esc(it.cost) : ''}</div>` : ''}</div>
+        ${it.notes || it.cost ? `<div class="small muted">${esc(planClock(it.notes))}${it.cost ? ' · ' + esc(it.cost) : ''}</div>` : ''}</div>
       <div class="item-tools">
         <button class="icon-btn small" data-lock="${di}:${ii}" aria-label="${it.locked ? 'Unlock' : 'Lock'}" title="${it.locked ? 'Locked — the AI keeps it' : 'Lock so the AI keeps it'}">${icon(it.locked ? 'lock' : 'unlock')}</button>
         <button class="icon-btn small" data-edit="${di}:${ii}" aria-label="Edit">${icon('edit')}</button>
@@ -583,8 +609,8 @@ function editItem(plan, di, ii, ctx){
   const card = openModal(`<h2>${ii >= 0 ? 'Edit' : 'Add to'} ${esc(fmtDate(plan.days[di].date, true))}</h2>
     <form id="it-f" class="grid4">
       <label class="span2">What<input id="i-title" required value="${esc(it.title)}"></label>
-      <label>Starts<input type="time" id="i-start" value="${esc(it.start)}" required></label>
-      <label>Ends<input type="time" id="i-end" value="${esc(it.end)}"></label>
+      <label>Starts${clockInput('i-start', it.start, true)}</label>
+      <label>Ends${clockInput('i-end', it.end)}</label>
       <label class="span2">Place (for maps)<input id="i-place" value="${esc(it.place)}"></label>
       <label>Kind<select id="i-kind">${Object.entries(KIND_LABEL).map(([k, v])=>`<option value="${k}"${k === it.kind ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Day<select id="i-day">${plan.days.map((d, k)=>`<option value="${k}"${k === di ? ' selected' : ''}>${esc(fmtDate(d.date, true))}</option>`).join('')}</select></label>
@@ -596,7 +622,7 @@ function editItem(plan, di, ii, ctx){
   card.querySelector('#it-f').onsubmit = e=>{
     e.preventDefault();
     const before = JSON.parse(JSON.stringify(plan.days));
-    const n = Object.assign({}, it, {id: it.id || uid('i'), title: $('i-title').value.trim(), start: $('i-start').value, end: $('i-end').value, place: $('i-place').value.trim(),
+    const n = Object.assign({}, it, {id: it.id || uid('i'), title: $('i-title').value.trim(), start: clockValue($('i-start').value), end: clockValue($('i-end').value), place: $('i-place').value.trim(),
       kind: $('i-kind').value, notes: $('i-notes').value.trim(), outdoor: $('i-out').checked, locked: $('i-lock').checked});
     try{ if(BRAIN){ if(ii < 0) TripBrain.learnFromEdit('add', n); else if(n.start !== it.start) TripBrain.learnFromEdit('time', n); } }catch(err){}
     if(ii >= 0) plan.days[di].items.splice(ii, 1);
@@ -611,7 +637,7 @@ function editItem(plan, di, ii, ctx){
 /* ---------------------------------------------------------------- rules editor */
 function openRules(){
   const r = Rules.merge(S.settings.rules);
-  const f = (id, label, v, type, extra) => `<label>${label}<input id="r-${id}" type="${type || 'text'}" value="${esc(v)}" ${extra || ''}></label>`;
+  const f = (id, label, v, type, extra) => type === 'time' ? `<label>${label}${clockInput('r-' + id, v, true)}</label>` : `<label>${label}<input id="r-${id}" type="${type || 'text'}" value="${esc(v)}" ${extra || ''}></label>`;
   const card = openModal(`<h2>${icon('shield')} Itinerary rules</h2>
     <p class="muted">Every plan follows these — the AI is told them, and the checker flags any plan (AI-made or edited by hand) that breaks one.</p>
     <form id="rules-f">
@@ -643,11 +669,11 @@ function openRules(){
   card.querySelector('#rules-f').onsubmit = e=>{
     e.preventDefault();
     const v = id => $('r-' + id).value, n = id => +$('r-' + id).value;
-    S.settings.rules = {dayStart: v('dayStart'), dayEnd: v('dayEnd'), pace: v('pace'), bufferMin: n('bufferMin'), maxTravelMin: n('maxTravelMin'),
+    S.settings.rules = {dayStart: clockValue(v('dayStart')), dayEnd: clockValue(v('dayEnd')), pace: v('pace'), bufferMin: n('bufferMin'), maxTravelMin: n('maxTravelMin'),
       maxSights: {relaxed: n('max-relaxed'), balanced: n('max-balanced'), packed: n('max-packed')},
-      lunch: [v('lunch0'), v('lunch1')], dinner: [v('dinner0'), v('dinner1')],
+      lunch: [clockValue(v('lunch0')), clockValue(v('lunch1'))], dinner: [clockValue(v('dinner0')), clockValue(v('dinner1'))],
       arrivalBufferMin: n('arrivalBufferMin'), transferMin: n('transferMin'), domesticAirportMin: n('domesticAirportMin'), internationalAirportMin: n('internationalAirportMin'),
-      checkInTime: v('checkInTime'), checkOutTime: v('checkOutTime'), rainChance: n('rainChance'), heatC: n('heatC'),
+      checkInTime: clockValue(v('checkInTime')), checkOutTime: clockValue(v('checkOutTime')), rainChance: n('rainChance'), heatC: n('heatC'),
       travellers: v('travellers').trim(), interests: v('interests').trim(), food: v('food').trim(), budget: v('budget'), transport: v('transport').trim(), avoid: v('avoid').trim(), extra: $('r-extra').value.trim()};
     save(); closeModal(); render(); toast('Rules saved — the checker uses them now; re-plan to have the AI follow them.');
   };
@@ -656,5 +682,5 @@ function openRules(){
 function planText(plan, ctx){
   return `${ctx.trip.name} — ${ctx.city} (${fmtRange(plan.start, plan.end)})${plan.hotel && plan.hotel.name ? '\nStaying at ' + plan.hotel.name : ''}\n\n` +
     plan.days.map((d, i)=>`Day ${i + 1} · ${fmtDate(d.date, true)}${d.title ? ' · ' + d.title : ''}\n` +
-      d.items.map(it=>`  ${it.start}${it.end ? '–' + it.end : ''}  ${it.title}${it.place ? ' (' + it.place + ')' : ''}${it.notes ? ' — ' + it.notes : ''}`).join('\n')).join('\n\n');
+      d.items.map(it=>`  ${planClock(it.start)}${it.end ? '–' + planClock(it.end) : ''}  ${it.title}${it.place ? ' (' + it.place + ')' : ''}${it.notes ? ' — ' + planClock(it.notes) : ''}`).join('\n')).join('\n\n');
 }

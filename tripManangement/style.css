@@ -289,8 +289,8 @@ main:focus{ outline: none; }
 .day-head{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .day-n{ font-weight: 700; font-size: 13px; background: var(--accent); color: var(--accent-ink); padding: 3px 10px; border-radius: 999px; margin-right: 4px; }
 .items{ list-style: none; margin: 0; padding: 0; }
-.item{ display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; align-items: start; padding: 10px 8px; border-top: 1px solid var(--border); border-left: 3px solid transparent; }
-.item .time{ font: 600 14px var(--f-mono); display: flex; flex-direction: column; }
+.item{ display: grid; grid-template-columns: 8ch 1fr auto; gap: 10px; align-items: start; padding: 10px 8px; border-top: 1px solid var(--border); border-left: 3px solid transparent; }
+.item .time{ white-space: nowrap; font: 600 14px var(--f-mono); display: flex; flex-direction: column; }
 .item .time small{ font-size: 11px; color: var(--muted); font-weight: 500; }
 .item .kind{ font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface-2); padding: 1px 8px; border-radius: 999px; }
 .item.k-meal{ border-left-color: var(--sun); }
@@ -380,7 +380,7 @@ main:focus{ outline: none; }
   .viewer-bar .btn{ flex: 1; }
   .viewer-facts{ border-left: 0; border-top: 1px solid var(--border); max-height: 34dvh; }
   .hide-sm{ display: none; }
-  .item{ grid-template-columns: 50px 1fr; }
+  .item{ grid-template-columns: 8ch 1fr; }
   .item-tools{ grid-column: 1 / -1; justify-content: flex-end; opacity: 1; }
   .tl-ev{ grid-template-columns: 44px 24px 1fr; }
   .tl-ev .btn{ grid-column: 3; justify-self: start; }
