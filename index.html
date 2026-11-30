@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
 <style>
-/* Money Home, in space: Cygnus at the centre, the apps in orbit around it, each one visited as you scroll.
+/* Money Home, in space: HEART at the centre, the apps in orbit around it, each one visited as you scroll.
    The scene is a night sky, so the page is dark in both themes. */
 :root{
   color-scheme:dark;
@@ -446,7 +446,7 @@ async function checkLogin(u, p){
 function showLogin(){
   $('app').innerHTML = `<div class="gate"><form id="lf">
     <div class="brand">${logo()}Money Home</div>
-    <h1>Welcome back</h1><p class="sub">Cygnus is warming up your apps.</p>
+    <h1>Welcome back</h1><p class="sub">HEART is warming up your apps.</p>
     <label for="u">Username</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
     <p class="err" id="e" hidden>That username or password is wrong.</p>
@@ -670,7 +670,7 @@ function draw(et, ats, tv){
   }
 
   const panel = (k, n, name, sub, status, body, cta, wide) => `<section class="scene app" id="s-${k}" data-scene="${k}"><div class="panel${wide ? ' wide' : ''}" style="--c:var(--${k})">
-    <div class="phead"><span class="glyph">${ICON[k]}</span><div><div class="kick">${n} · powered by Cygnus</div><h2>${name}</h2><p>${sub}</p></div>${status}</div>${body}
+    <div class="phead"><span class="glyph">${ICON[k]}</span><div><div class="kick">${n} · powered by HEART</div><h2>${name}</h2><p>${sub}</p></div>${status}</div>${body}
     ${k === 'ats' ? atsButtons() : `<div class="opens"><a class="open" href="${esc(LINKS[k])}">${cta} <span aria-hidden="true">→</span></a></div>`}</div></section>`;
 
   /* a tile on the first screen: the app's one number; a tap flies to the app */
@@ -681,15 +681,15 @@ function draw(et, ats, tv){
   const rise = d => first ? ` class="rise" style="animation-delay:${CALM ? 0 : SEEN ? (d - 1.6) * .4 : d}s"` : '';
   $('app').innerHTML = `<header class="top"><div class="brand">${logo()}Money Home</div>
       <div class="chips"><span class="chip ${mk.on ? 'on' : ''} hide-s"><i></i>${esc(mk.text)}</span>
-        <a class="chip ai" href="/ai/chat/" target="_blank" title="Cygnus AI in this browser — works anywhere, even with the Mac off">✦ Cygnus AI ↗</a>
-        <a class="chip hide-s" href="https://anils-macbook-air.tail4a1c2d.ts.net:8443/" target="_blank" rel="noopener" title="The full Cygnus AI on your Mac, through Tailscale">💻 On Mac ↗</a>
+        <a class="chip ai" href="/ai/chat/" target="_blank" title="HEART AI in this browser — works anywhere, even with the Mac off">✦ HEART AI ↗</a>
+        <a class="chip hide-s" href="https://anils-macbook-air.tail4a1c2d.ts.net:8443/" target="_blank" rel="noopener" title="The full HEART AI on your Mac, through Tailscale">💻 On Mac ↗</a>
         <a class="chip" href="/setup/">⚙</a></div></header>
-    <nav class="rail" aria-label="Sections">${[['core', 'Cygnus', 'var(--gold)'], ['ats', 'ATS', 'var(--ats)'], ['exp', 'Expenses', 'var(--exp)'], ['led', 'Ledger', 'var(--led)'], ['trip', 'Trips', 'var(--trip)'], ['ask', 'Ask Cygnus', 'var(--gold2)']]
+    <nav class="rail" aria-label="Sections">${[['core', 'HEART', 'var(--gold)'], ['ats', 'ATS', 'var(--ats)'], ['exp', 'Expenses', 'var(--exp)'], ['led', 'Ledger', 'var(--led)'], ['trip', 'Trips', 'var(--trip)'], ['ask', 'Ask HEART', 'var(--gold2)']]
       .map(([k, n, c]) => `<a href="#s-${k}" data-k="${k}" style="--c:${c}"><span>${n}</span><b></b></a>`).join('')}</nav>
     <section class="scene" id="s-core" data-scene="core" style="position:relative"><div class="hero">
       <div${rise(1.6)}><span class="kick">${esc(hello)} · ${esc(new Date().toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'}))}</span></div>
       <h1${rise(1.8)}>One core.<br><em>Every rupee</em> in orbit.</h1>
-      <p class="lead"${rise(2.0)}>Cygnus sits at the centre — your keys, your data, your AI — and powers each app around it. ${live} of 4 are reporting in.</p>
+      <p class="lead"${rise(2.0)}>HEART sits at the centre — your keys, your data, your AI — and powers each app around it. ${live} of 4 are reporting in.</p>
       <div class="glance"${rise(2.3)}>
         <button type="button" class="tile big" data-go="led"><div class="l">Net worth</div><div class="v">${netWorth ? cr(netWorth) : '—'}</div><div class="s">${netWorth ? 'corpus ' + cr(corpus) : 'open the Ledger once here'}</div></button>
         ${tile('ats', 'Today · ATS', G.ats, atsChecking ? 'checking…' : 'offline')}
@@ -704,7 +704,7 @@ function draw(et, ats, tv){
     ${panel('trip', '04', 'Trip Vault', 'Trips, tickets and plans', '', tripBody, 'Open Trip Vault')}
     <section class="scene" id="s-ask" data-scene="ask"><div class="panel wide askwrap" style="--c:var(--gold)">
       <div class="phead"><span class="glyph" style="color:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg></span>
-        <div><div class="kick">The core</div><h2>Ask Cygnus</h2><p>One assistant that sees every app</p></div></div>
+        <div><div class="kick">The core</div><h2>Ask HEART</h2><p>One assistant that sees every app</p></div></div>
       ${askCard()}</div></section>
     <div class="foot"><span>Read in this browser from the Expense Tracker, the Ledger and Trip Vault${atsOk ? ', and live from ATS on this Mac' : ''}. Nothing is sent anywhere.</span>
       <span style="display:flex;gap:8px"><a class="btn" href="/classic/" style="text-decoration:none">Classic view</a><button class="btn" id="re">Refresh</button><button class="btn" id="out">Sign out</button></span></div>
@@ -736,7 +736,7 @@ function watchPanels(){
 }
 
 /* =====================================================================================================
-   THE STAGE: Cygnus at the centre (a living core inside the Northern Cross), four worlds in orbit, and
+   THE STAGE: HEART at the centre (a living core inside the Northern Cross), four worlds in orbit, and
    light running along a beam from the core to each one. Scrolling flies the camera from world to world.
    ===================================================================================================== */
 const STAGE = (() => {
@@ -816,7 +816,7 @@ const STAGE = (() => {
   LINES.forEach(([a, b]) => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...STARS[a], 0), new THREE.Vector3(...STARS[b], 0)]);
     const l = new THREE.Line(g, new THREE.LineBasicMaterial({color: GOLD, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false})); cross.add(l); crossLines.push(l); });
 
-  /* ---- Cygnus, the core: a small star — moving plasma on its face, a corona of streamers, a wind of light
+  /* ---- HEART, the core: a small star — moving plasma on its face, a corona of streamers, a wind of light
      blowing off it, and three gyroscope rings */
   const core = new THREE.Group(); scene.add(core);
   const NOISE = `
@@ -932,7 +932,7 @@ const STAGE = (() => {
     return {...a, i, g, body, cage, orbit, moon, aura, line, packets, phase: pph, tag, note: tag.querySelector('small'), power: 0, focus: 0, live: true,
       curve: new THREE.QuadraticBezierCurve3(new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()), pos: new THREE.Vector3()};
   });
-  const coreTag = document.createElement('a'); coreTag.className = 'tag core'; coreTag.href = '#s-ask'; coreTag.textContent = 'CYGNUS'; tags.appendChild(coreTag);
+  const coreTag = document.createElement('a'); coreTag.className = 'tag core'; coreTag.href = '#s-ask'; coreTag.textContent = 'HEART'; tags.appendChild(coreTag);
   coreTag.onclick = e => { e.preventDefault(); go('ask'); };
   { const hit = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10), new THREE.MeshBasicMaterial({visible: false})); hit.userData.k = 'ask'; core.add(hit); HITS.push(hit); }
 

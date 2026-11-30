@@ -222,7 +222,7 @@ function macRemoteHtml(){
   const r = MoneyAI.macRemote(), seen = (()=>{ try{ return JSON.parse(localStorage.getItem('money-ai-mac') || '{}').tailscale || ''; }catch(e){ return ''; } })();
   if(r.url && r.token) return `<div class="res">Signed in to your Mac through Tailscale (<code>${esc(r.url.replace(/^https:\/\//, ''))}</code>${r.user ? ' as ' + esc(r.user) : ''}) — used when this device cannot reach it directly. <button class="btn" id="mac-ts-out">Sign out</button></div>`;
   return `<details class="res macts"${r.expired || (MAC.up === false) ? ' open' : ''}><summary>${r.expired ? '<span class="bad">This device’s key has expired — sign in again</span>' : 'Use it from your phone or another device (through Tailscale)'}</summary>
-    <p class="note">Tailscale must be on here and on the Mac. The address is the one you open your AI page with on the phone${seen ? ' — your Mac’s is filled in' : ''}. Your Cygnus AI username and password (set with <code>ai passwd</code>).</p>
+    <p class="note">Tailscale must be on here and on the Mac. The address is the one you open your AI page with on the phone${seen ? ' — your Mac’s is filled in' : ''}. Your HEART AI username and password (set with <code>ai passwd</code>).</p>
     <div class="two"><label>Your Mac’s Tailscale address<input id="mac-ts-url" value="${esc(r.url || seen)}" placeholder="https://your-mac.your-tailnet.ts.net:8443" autocomplete="off" spellcheck="false" inputmode="url"></label>
       <label>Username<input id="mac-ts-user" value="${esc(r.user || '')}" autocomplete="username" spellcheck="false" autocapitalize="off"></label>
       <label>Password<input id="mac-ts-pass" type="password" autocomplete="current-password"></label></div>
