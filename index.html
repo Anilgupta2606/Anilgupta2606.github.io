@@ -683,6 +683,7 @@ function draw(et, ats, tv){
       <div class="chips"><span class="chip ${mk.on ? 'on' : ''} hide-s"><i></i>${esc(mk.text)}</span>
         <a class="chip ai" href="/ai/chat/" target="_blank" title="HEART AI in this browser — works anywhere, even with the Mac off">✦ HEART AI ↗</a>
         <a class="chip hide-s" href="https://anils-macbook-air.tail4a1c2d.ts.net:8443/" target="_blank" rel="noopener" title="The full HEART AI on your Mac, through Tailscale">💻 On Mac ↗</a>
+        <a class="chip" href="/videoeditor/">HEART Studio</a>
         <a class="chip" href="/setup/">⚙</a></div></header>
     <nav class="rail" aria-label="Sections">${[['core', 'HEART', 'var(--gold)'], ['ats', 'ATS', 'var(--ats)'], ['exp', 'Expenses', 'var(--exp)'], ['led', 'Ledger', 'var(--led)'], ['trip', 'Trips', 'var(--trip)'], ['ask', 'Ask HEART', 'var(--gold2)']]
       .map(([k, n, c]) => `<a href="#s-${k}" data-k="${k}" style="--c:${c}"><span>${n}</span><b></b></a>`).join('')}</nav>
