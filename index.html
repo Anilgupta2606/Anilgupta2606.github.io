@@ -19,7 +19,7 @@
   --space:#050d0b; --ink:#eef2ec; --ink2:#c3d0c8; --mut:#8fa59a; --line:rgb(255 255 255 / .1);
   --glass:rgb(9 22 18 / .58); --glass2:rgb(255 255 255 / .05);
   --gold:#e2b04a; --gold2:#f6d58a; --up:#5fe0a0; --dn:#ff8a73;
-  --ats:#8b97ff; --exp:#f0a95c; --led:#5fb4f2; --trip:#4fd6c4;
+  --ats:#8b97ff; --exp:#f0a95c; --led:#5fb4f2; --trip:#4fd6c4; --studio:#d0a8ed;
   --a1:#5fb4f2; --a2:#4cc38a; --a3:#e2b04a; --a4:#f0a95c; --a5:#a98af0; --a6:#ef7aa4; --a7:#79b4be; --a8:#9aa39e;
   --display:'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
   --body:'Plus Jakarta Sans', -apple-system, 'Segoe UI', sans-serif;
@@ -273,7 +273,7 @@ const SEEN = (() => { try{ const s = sessionStorage.getItem('money-home-intro') 
 const QUICK = CALM || SEEN;
 
 /* ATS: on this Mac, and away from it through Tailscale (as on the current Money Home) */
-const LINKS = {ats:'http://localhost:8765/', exp:'/expenseTracker/', led:'/InvestmentPlan/', trip:'/tripManangement/'};
+const LINKS = {ats:'http://localhost:8765/', exp:'/expenseTracker/', led:'/InvestmentPlan/', trip:'/tripManangement/', studio:'/videoeditor/'};
 const atsRemote = () => { try{ const r = MoneyShared.atsRemote && MoneyShared.atsRemote(); if(r) return r.url;
   const l = HAS_CLOUD && Cloud.atsLink(); if(l && /^https:\/\//.test(l.url || '')){ MoneyShared.setAtsRemote(l.url); return l.url.replace(/\/+$/, ''); } }catch(e){} return ''; };
 function askAtsRemote(){
@@ -292,6 +292,7 @@ const personalDocs = tv => ((tv && tv.docs) || []).filter(d => TRAVEL_DOC.indexO
 const isTripDoc = d => !!d && (TRAVEL_DOC.indexOf(d.type) >= 0 || (!!d.tripId && ['passport', 'insurance', 'other'].indexOf(d.type) >= 0));
 const SESSION = 'money-home-session';
 const ICON = {
+  studio:'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="20" height="15" rx="2"/><path d="M2 10h20M7 5l-3 5m10-5-3 5m10-5-3 5m-8 3v4l4-2z"/></svg>',
   ats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
   exp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>',
   trip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l18-7-18-7 3.5 7z" transform="translate(0 4)"/></svg>',
@@ -683,26 +684,27 @@ function draw(et, ats, tv){
       <div class="chips"><span class="chip ${mk.on ? 'on' : ''} hide-s"><i></i>${esc(mk.text)}</span>
         <a class="chip ai" href="/ai/chat/" target="_blank" title="HEART AI in this browser — works anywhere, even with the Mac off">✦ HEART AI ↗</a>
         <a class="chip hide-s" href="https://anils-macbook-air.tail4a1c2d.ts.net:8443/" target="_blank" rel="noopener" title="The full HEART AI on your Mac, through Tailscale">💻 On Mac ↗</a>
-        <a class="chip" href="/videoeditor/">HEART Studio</a>
         <a class="chip" href="/setup/">⚙</a></div></header>
-    <nav class="rail" aria-label="Sections">${[['core', 'HEART', 'var(--gold)'], ['ats', 'ATS', 'var(--ats)'], ['exp', 'Expenses', 'var(--exp)'], ['led', 'Ledger', 'var(--led)'], ['trip', 'Trips', 'var(--trip)'], ['ask', 'Ask HEART', 'var(--gold2)']]
+    <nav class="rail" aria-label="Sections">${[['core', 'HEART', 'var(--gold)'], ['ats', 'ATS', 'var(--ats)'], ['exp', 'Expenses', 'var(--exp)'], ['led', 'Ledger', 'var(--led)'], ['trip', 'Trips', 'var(--trip)'], ['studio', 'Studio', 'var(--studio)'], ['ask', 'Ask HEART', 'var(--gold2)']]
       .map(([k, n, c]) => `<a href="#s-${k}" data-k="${k}" style="--c:${c}"><span>${n}</span><b></b></a>`).join('')}</nav>
     <section class="scene" id="s-core" data-scene="core" style="position:relative"><div class="hero">
       <div${rise(1.6)}><span class="kick">${esc(hello)} · ${esc(new Date().toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'}))}</span></div>
       <h1${rise(1.8)}>One core.<br><em>Every rupee</em> in orbit.</h1>
-      <p class="lead"${rise(2.0)}>HEART sits at the centre — your keys, your data, your AI — and powers each app around it. ${live} of 4 are reporting in.</p>
+      <p class="lead"${rise(2.0)}>HEART sits at the centre — your keys, your data, your AI — and powers each app around it. ${live} of 4 finance and travel apps are reporting in.</p>
       <div class="glance"${rise(2.3)}>
         <button type="button" class="tile big" data-go="led"><div class="l">Net worth</div><div class="v">${netWorth ? cr(netWorth) : '—'}</div><div class="s">${netWorth ? 'corpus ' + cr(corpus) : 'open the Ledger once here'}</div></button>
         ${tile('ats', 'Today · ATS', G.ats, atsChecking ? 'checking…' : 'offline')}
         ${tile('exp', 'Spent', G.exp, 'no statements yet')}
         ${tile('led', 'Of your target', G.led, 'no plan yet')}
         ${tile('trip', 'Next trip', G.trip, 'none planned')}
+        ${tile('studio', 'HEART Studio', {v:'Video editor', s:'Shorts and reels'})}
       </div>
     </div><div class="cue"><span>Scroll to follow the light</span><b></b></div></section>
     ${panel('ats', '01', 'ATS', 'Trading dashboard · your Mac', atsOk ? '<span class="status live">live</span>' : atsChecking ? '<span class="status">checking</span>' : '<span class="status">offline</span>', atsBody, 'Open ATS')}
     ${panel('exp', '02', 'Expense Tracker', 'Spending from your statements', '', expBody, 'Open Expense Tracker', true)}
     ${panel('led', '03', '16-Year Ledger', 'Investment plan', '', ledBody, 'Open the Ledger', true)}
     ${panel('trip', '04', 'Trip Vault', 'Trips, tickets and plans', '', tripBody, 'Open Trip Vault')}
+    ${panel('studio', '05', 'HEART Studio', 'Video editor', '', '<p class="meta">Import footage, edit a Short and export it with its publishing notes. Rendering uses the Studio helper on your Mac.</p>', 'Open HEART Studio')}
     <section class="scene" id="s-ask" data-scene="ask"><div class="panel wide askwrap" style="--c:var(--gold)">
       <div class="phead"><span class="glyph" style="color:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg></span>
         <div><div class="kick">The core</div><h2>Ask HEART</h2><p>One assistant that sees every app</p></div></div>
@@ -720,7 +722,7 @@ function draw(et, ats, tv){
   showTop();
   document.querySelectorAll('.tile[data-go]').forEach(b => b.onclick = () => STAGE.go(b.dataset.go));
   document.querySelectorAll('.rail a').forEach(a => a.onclick = e => { e.preventDefault(); STAGE.go(a.dataset.k); });
-  STAGE.setApps({ats: {note: tagNote.ats, on: atsOk}, exp: {note: tagNote.exp, on: txns.length > 0}, led: {note: tagNote.led, on: !!real}, trip: {note: tagNote.trip, on: !!(tv && (tv.trips || []).length)}});
+  STAGE.setApps({studio: {note:'video editor'}, ats: {note: tagNote.ats, on: atsOk}, exp: {note: tagNote.exp, on: txns.length > 0}, led: {note: tagNote.led, on: !!real}, trip: {note: tagNote.trip, on: !!(tv && (tv.trips || []).length)}});
   STAGE.layout();
 }
 
@@ -737,7 +739,7 @@ function watchPanels(){
 }
 
 /* =====================================================================================================
-   THE STAGE: HEART at the centre (a living core inside the Northern Cross), four worlds in orbit, and
+   THE STAGE: HEART at the centre (a living core inside the Northern Cross), app worlds in orbit, and
    light running along a beam from the core to each one. Scrolling flies the camera from world to world.
    ===================================================================================================== */
 const STAGE = (() => {
@@ -746,8 +748,9 @@ const STAGE = (() => {
     {k: 'exp', name: 'Expenses', color: 0xf0a95c},
     {k: 'led', name: 'Ledger', color: 0x5fb4f2},
     {k: 'trip', name: 'Trip Vault', color: 0x4fd6c4},
+    {k: 'studio', name: 'HEART Studio', color: 0xd0a8ed},
   ];
-  const SCENES = ['core', 'ats', 'exp', 'led', 'trip', 'ask'];
+  const SCENES = ['core', ...APPS.map(a => a.k), 'ask'];
   const GOLD = 0xe2b04a;
   const canvas = $('stage'), tags = $('tags');
   let renderer;
@@ -905,6 +908,7 @@ const STAGE = (() => {
     ats: new THREE.OctahedronGeometry(.68, 0),
     exp: new THREE.TorusGeometry(.48, .18, 20, 60),
     led: new THREE.BoxGeometry(.78, .98, .24, 1, 1, 1),
+    studio: new THREE.CylinderGeometry(.64, .64, .30, 12),
     trip: new THREE.ConeGeometry(.5, 1.05, 4, 1),
   };
   const HITS = [];
@@ -959,7 +963,7 @@ const STAGE = (() => {
   /* ---- where each world is, at time t */
   let spin = 0;
   function place(w, t){
-    const a = w.i * Math.PI / 2 + spin + .4, r = R();
+    const a = w.i * 2 * Math.PI / APPS.length + spin + .4, r = R();
     const x = r * Math.cos(a), z0 = r * Math.sin(a);
     w.pos.set(x, -Math.sin(TILT) * z0 + Math.sin(t * .7 + w.i * 1.9) * .25, Math.cos(TILT) * z0);
     w.g.position.copy(w.pos);
@@ -989,8 +993,8 @@ const STAGE = (() => {
   const A = mk(), B = mk(), cur = mk(), want = mk();
   let first = true;
 
-  /* ---- scroll: a continuous position through the scenes (0 = core … 5 = ask) */
-  let stops = [0, 1, 2, 3, 4, 5].map(i => i * innerHeight);
+  /* ---- scroll: a continuous position through the scenes (core to Ask HEART) */
+  let stops = SCENES.map((_, i) => i * innerHeight);
   function layout(){
     const els = SCENES.map(k => document.querySelector(`[data-scene="${k}"]`));
     if(els.some(e => !e)){ stops = null; return; }
@@ -1112,7 +1116,7 @@ const STAGE = (() => {
     const tagVis = Math.max(0, 1 - s * 1.6);
     { const h = tagVis > .02 && document.querySelector('.hero'); heroBox = h ? h.getBoundingClientRect() : null; }
     worlds.forEach(wd => pin(wd.tag, V.copy(wd.pos).add(new THREE.Vector3(0, 1.25, 0)), tagVis * Math.min(1, wd.power * 1.5)));
-    pin(coreTag, V.set(0, 2.2, 0), Math.min(1, since / at(1.6)) * Math.max(tagVis, s > 4.4 ? Math.min(1, (s - 4.4) * 2) : 0));
+    pin(coreTag, V.set(0, 2.2, 0), Math.min(1, since / at(1.6)) * Math.max(tagVis, Math.max(0, Math.min(1, (s - (SCENES.length - 1.6)) * 2))));
 
     /* the rail */
     const on = SCENES[Math.round(s)];

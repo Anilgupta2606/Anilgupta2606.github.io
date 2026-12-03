@@ -16,7 +16,7 @@
   --page:#eef1ec; --card:#ffffff; --card2:#f6f8f5; --ink:#132019; --ink2:#3b4a42; --mut:#6b7a72; --line:#dfe5df;
   --hero:#0c2620; --hero2:#12372e; --hero-ink:#f3f1e8; --hero-mut:#a9bcb2; --gold:#e2b04a; --gold-soft:#f6e7c1;
   --up:#16804a; --dn:#c2412d;
-  --ats:#4453c4; --exp:#c0701a; --led:#1f7fc9; --trip:#0E6BA8;
+  --ats:#4453c4; --exp:#c0701a; --led:#1f7fc9; --trip:#0E6BA8; --studio:#704398;
   --a1:#1f7fc9; --a2:#2aa37a; --a3:#e2b04a; --a4:#c0701a; --a5:#8a5cc8; --a6:#d1537c; --a7:#5b8c96; --a8:#9aa39e;
   --shadow:0 1px 2px rgb(15 30 25 / .05), 0 8px 24px -12px rgb(15 30 25 / .14);
   --display:'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
@@ -26,12 +26,12 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){ color-scheme:dark;
     --page:#0b110f; --card:#131b18; --card2:#18221e; --ink:#e7ede9; --ink2:#c1cdc6; --mut:#8d9c94; --line:#24302b;
-    --hero:#0a1f1a; --hero2:#0f2d25; --up:#4cc38a; --dn:#ef7a66; --ats:#98a4f4; --exp:#f0a95c; --led:#72b4ee; --trip:#5AA9F2;
+    --hero:#0a1f1a; --hero2:#0f2d25; --up:#4cc38a; --dn:#ef7a66; --ats:#98a4f4; --exp:#f0a95c; --led:#72b4ee; --trip:#5AA9F2; --studio:#d0a8ed;
     --shadow:none; }
 }
 :root[data-theme="dark"]{ color-scheme:dark;
   --page:#0b110f; --card:#131b18; --card2:#18221e; --ink:#e7ede9; --ink2:#c1cdc6; --mut:#8d9c94; --line:#24302b;
-  --hero:#0a1f1a; --hero2:#0f2d25; --up:#4cc38a; --dn:#ef7a66; --ats:#98a4f4; --exp:#f0a95c; --led:#72b4ee; --trip:#5AA9F2; --shadow:none; }
+  --hero:#0a1f1a; --hero2:#0f2d25; --up:#4cc38a; --dn:#ef7a66; --ats:#98a4f4; --exp:#f0a95c; --led:#72b4ee; --trip:#5AA9F2; --studio:#d0a8ed; --shadow:none; }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--page);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
@@ -207,7 +207,7 @@ function askAtsRemote(){
   render();
 }
 const atsUrl = () => { const l = typeof Cloud !== 'undefined' && Cloud.atsLink(); return l && /^https?:\/\//.test(l.url || '') ? l.url.replace(/\/+$/, '') + '/' : LINKS.ats; };
-const LINKS = {ats:'http://localhost:8765/', exp:'/expenseTracker/', led:'/InvestmentPlan/', trip:'/tripManangement/'};
+const LINKS = {ats:'http://localhost:8765/', exp:'/expenseTracker/', led:'/InvestmentPlan/', trip:'/tripManangement/', studio:'/videoeditor/'};
 /* Trip Vault's personal documents (its Document Vault): everything that is not a travel paper */
 const TRAVEL_DOC = ['boarding-pass', 'flight', 'hotel', 'train', 'bus', 'visa', 'car', 'activity'];
 const DOC_LABEL = {passport: 'Passport', aadhaar: 'Aadhaar', pan: 'PAN card', licence: 'Driving licence', 'voter-id': 'Voter ID', tax: 'Tax papers', bank: 'Bank statement',
@@ -218,6 +218,7 @@ function personalDocs(tv){ return ((tv && tv.docs) || []).filter(d=>TRAVEL_DOC.i
 const isTripDoc = d => !!d && (TRAVEL_DOC.indexOf(d.type) >= 0 || (!!d.tripId && ['passport', 'insurance', 'other'].indexOf(d.type) >= 0));
 const SESSION = 'money-home-session';
 const ICON = {
+  studio:'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="20" height="15" rx="2"/><path d="M2 10h20M7 5l-3 5m10-5-3 5m10-5-3 5m-8 3v4l4-2z"/></svg>',
   ats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
   exp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>',
   trip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l18-7-18-7 3.5 7z" transform="translate(0 4)"/></svg>',
@@ -599,6 +600,7 @@ function draw(et, ats, tv){
       ${card('exp', 'Expense Tracker', 'Spending from your statements', '', expBody, 'Open Expense Tracker')}
       ${card('led', '16-Year Ledger', 'Investment plan', real && plan.plan && plan.plan.dob ? '' : '', ledBody, 'Open the Ledger')}
       ${card('trip', 'Trip Vault', 'Trips, tickets and plans', '', tripBody, 'Open Trip Vault')}
+      ${card('studio', 'HEART Studio', 'Video editor', '', '<p class="meta">Import footage, edit a Short and export it with its publishing notes. Rendering uses the Studio helper on your Mac.</p>', 'Open HEART Studio')}
     </div>
     ${monthCard || nextCard ? `<div class="row2">${monthCard || '<div></div>'}${nextCard}</div>` : ''}
     <div class="foot"><span>Read in this browser from the Expense Tracker, the Ledger and Trip Vault (with your personal documents)${atsOk ? ', and live from ATS on this Mac' : ''}. Nothing is sent anywhere.</span>
