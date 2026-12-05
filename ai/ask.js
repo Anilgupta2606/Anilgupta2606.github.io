@@ -42,14 +42,14 @@ const MoneyAsk = (function(){
 
   /* the period a question is about -> {from, to, name} (YYYY-MM-DD) */
   function period(q, today, lastData){
-    const mNow = (lastData && lastData < today ? lastData : today).slice(0, 7);
+    const mNow = today.slice(0, 7);
     const monthRange = m => ({from: m + '-01', to: shiftM(m, 1) + '-00', name: label(m), month: m});
     // "this month vs last month": the question is about this month (the comparison adds the month before)
     if(/\bthis month\b|\bso far this month\b|\bis mahine\b/.test(q)) return monthRange(mNow);
     if(/\blast month\b|\bprevious month\b|\bpichle mahine\b/.test(q)) return monthRange(shiftM(mNow, -1));
     const nm = /\b(?:last|past|previous)\s+(\d+|two|three|four|five|six|twelve)\s+months\b/.exec(q);
     // "the last 3 months": the 3 full months before this one (this month is not over yet)
-    if(nm){ const n = {two: 2, three: 3, four: 4, five: 5, six: 6, twelve: 12}[nm[1]] || +nm[1]; const end = mNow === today.slice(0, 7) ? mNow : shiftM(mNow, 1);
+    if(nm){ const n = {two: 2, three: 3, four: 4, five: 5, six: 6, twelve: 12}[nm[1]] || +nm[1]; const end = mNow;
       return {from: shiftM(end, -n) + '-01', to: end + '-00', name: 'the last ' + n + ' full months (' + label(shiftM(end, -n)).split(' ')[0] + '–' + label(shiftM(end, -1)) + ')'}; }
     if(/\bthis year\b|\bso far this year\b|\bytd\b/.test(q)) return {from: today.slice(0, 4) + '-01-01', to: today.slice(0, 4) + '-12-31', name: today.slice(0, 4) + ' so far'};
     if(/\blast year\b/.test(q)){ const y = +today.slice(0, 4) - 1; return {from: y + '-01-01', to: y + '-12-31', name: String(y)}; }
@@ -90,7 +90,9 @@ const MoneyAsk = (function(){
 
     // ---- trips (before money: "what did the Goa trip cost" is about a trip)
     const trips = (data.trips || []).slice().sort((a, b)=>String(a.start).localeCompare(String(b.start)));
-    const namedTrip = trips.find(t=>[t.name, t.city].filter(Boolean).some(n=>String(n).toLowerCase().split(/[^a-z]+/).filter(w=>w.length >= 3 && !/^(with|the|and|trip|family|friends|our|my)$/.test(w)).some(w=>q.includes(' ' + w + ' ') || q.includes(' ' + w + "'"))));
+    const tripWords = new Set(q.match(/[\p{L}\p{N}]+/gu)||[]);
+    const matchingTrips = trips.filter(t=>[t.name, t.city].filter(Boolean).some(n=>String(n).toLowerCase().split(/[^a-z]+/).filter(w=>w.length >= 3 && !/^(with|the|and|trip|family|friends|our|my)$/.test(w)).some(w=>tripWords.has(w))));
+    const namedTrip = matchingTrips[0];
     if(/\btrip\b|\bholiday\b|\bvacation\b/.test(q) && namedTrip && /\bcost|spen[dt]|expens|how much\b/.test(q)){
       if(!txns.length) return say('The Expense Tracker has no statements in this browser yet, so I cannot add up ' + namedTrip.name + '.');
       const p = {from: namedTrip.start, to: namedTrip.end || namedTrip.start};
@@ -98,11 +100,12 @@ const MoneyAsk = (function(){
       const cats = Object.entries(a.byCat).filter(([, v])=>v > 0).sort((x, y)=>y[1] - x[1]).slice(0, 4);
       return say(`During ${namedTrip.name} (${niceDate(p.from)} – ${niceDate(p.to)}) you spent ${inr(a.spend)}${cats.length ? ': ' + cats.map(([c, v])=>c + ' ' + inr(v)).join(', ') : ''}. Bookings paid before the trip are not in this total.`);
     }
-    if(/\bnext trip\b|\bupcoming trip|\bwhen (is|are) (my|our|the) (next )?trip|\bhow many days (to|until|till|before)\b.*\btrip|\bwhen do (we|i) (leave|fly|go)\b/.test(q)){
-      const next = trips.find(t=>(t.end || t.start) >= today);
+    if(namedTrip && /\bwhen\b.*\btrip\b/.test(q) || /\bnext trip\b|\bupcoming trip|\bwhen (is|are) (my|our|the) (next )?trip|\bhow many days (to|until|till|before)\b.*\btrip|\bwhen do (we|i) (leave|fly|go)\b/.test(q)){
+      if(matchingTrips.length>1) return say('Which trip do you mean? ' + matchingTrips.map(t=>t.name+' ('+niceDate(t.start)+')').join(', '));
+      const next = namedTrip || trips.find(t=>(t.end || t.start) >= today);
       if(!next) return say('There is no upcoming trip in Trip Vault.');
       const d = days(today, next.start);
-      return say(`Your next trip is ${next.name}${next.city ? ' (' + next.city + ')' : ''}, ${niceDate(next.start)}${next.end ? ' to ' + niceDate(next.end) : ''} — ${d > 0 ? 'in ' + d + ' day' + (d === 1 ? '' : 's') : d === 0 ? 'today' : 'happening now'}.`);
+      return say(`${namedTrip ? 'Your trip is' : 'Your next trip is'} ${next.name}${next.city ? ' (' + next.city + ')' : ''}, ${niceDate(next.start)}${next.end ? ' to ' + niceDate(next.end) : ''} — ${d > 0 ? 'in ' + d + ' day' + (d === 1 ? '' : 's') : d === 0 ? 'today' : (next.end || next.start) < today ? 'already finished' : 'happening now'}.`);
     }
     // ---- documents
     if(/\bexpir|\brenew|\bvalid(ity)?\b|\bout of date\b/.test(q) && /\bdocuments?|passports?|licen[cs]e|visa|insurance|policy|cards?\b/.test(q)){
@@ -125,13 +128,14 @@ const MoneyAsk = (function(){
     if(!moneyQ) return null;
     // only questions about YOUR money: "is it paid or free?", "the paid plan", "how do salaries work" are not about your statements
     if(/\b(paid or free|free or paid|free (tier|plan|version|limit)|paid (plan|tier|version|thing|feature|service|app)|pricing|price plan|is (it|this|that) (paid|free))\b/.test(q)) return null;
-    if(!/\b(i|i'm|i've|my|me|mine|we|we've|our|us)\b/.test(q) && !/\bspending\b|\bexpenses\b|\bkharch|\bhow much (on|for|at|to|went)\b|\bwent (to|on)\b|\btotal (on|for)\b|\bbreakdown\b|\bmost on\b|\btop (categories|spends?)\b|\b(january|february|march|april|may|june|july|august|september|october|november|december|last month|this month|last year|this year)\b/.test(q)) return null;
+    if(!/\b(i|i'm|i've|my|me|mine|we|we've|our|us)\b/.test(q) && !/\bspending\b|\bexpenses\b|\bkharch|\bhow much (on|for|at|to|went)\b|\bwent (to|on)\b|\btotal (?:spent )?(on|for)\b|\bbreakdown\b|\bmost on\b|\btop (categories|spends?)\b|\b(january|february|march|april|may|june|july|august|september|october|november|december|last month|this month|last year|this year)\b/.test(q)) return null;
     if(!txns.length) return say('The Expense Tracker has no statements in this browser yet — upload one there and ask again.');
     const firstData = txns.reduce((m, t)=>!m || t.date < m ? t.date : m, '');
     const named = catOf(q).length || Array.from(new Set(txns.map(t=>t.merchantName).filter(Boolean))).some(m=>{ const w = String(m).toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length >= 4)[0]; return w && q.includes(' ' + w); });
     const p = period(q, today, lastData) || (named && !/\bmonth\b/.test(q)
       ? {from: firstData, to: lastData, name: 'your statements (' + label(firstData.slice(0, 7)) + ' – ' + label(lastData.slice(0, 7)) + ')'}
       : {from: lastData.slice(0, 7) + '-01', to: shiftM(lastData.slice(0, 7), 1) + '-00', name: label(lastData.slice(0, 7)) + ' (your latest month)', month: lastData.slice(0, 7)});
+    if(p.from > lastData) return say('Your latest transaction is dated '+niceDate(lastData)+'. There is no statement data for '+p.name+'.');
     const a = totals(txns, p);
     // compare with the month before
     if(/\bmore than\b|\bless than\b|\bcompared?\b|\bvs\.?\b|\bversus\b|\bthan last month\b/.test(q) && p.month){

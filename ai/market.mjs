@@ -47,6 +47,13 @@ async function search(text){
    question without its question words (the whole sentence found nothing) */
 export async function resolve(q){
   q = String(q || '').trim();
+  const qualified = /\b(NASDAQ|NYSE|NSE|BSE)\s*:\s*([A-Z0-9][A-Z0-9&.-]*)/i.exec(q);
+  if(qualified){
+    const exchange=qualified[1].toUpperCase(), ticker=qualified[2].toUpperCase().replace(/\.+$/, '');
+    const suffix={NSE:'.NS',BSE:'.BO'}[exchange] || '';
+    const symbol=suffix ? ticker.replace(/\.(NS|BO)$/, '')+suffix : ticker.replace(/\./g,'-');
+    return {symbol,name:symbol};
+  }
   for(const [re, symbol, name] of ALIASES) if(re.test(q)) return {symbol, name};
   if(/^[\^][A-Z0-9.]{1,12}$|^[A-Z0-9-]{1,12}(=X|=F|-USD)$|^[A-Z0-9&-]{1,15}\.(NS|BO)$/.test(q)) return {symbol: q, name: q};      // already a full symbol
   const cands = [];
